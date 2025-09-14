@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Calcura — Attractive Calculator (Demo)</title>
+  <style>
+    /* Reset */
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0f1724; --card:#0b1220; --glass:rgba(255,255,255,0.04); --accent:#7c5cff; --accent-2:#ff6b6b; --muted:#a8b3c7;
+      --glass-2:rgba(255,255,255,0.02);
+    }
+    html,body{height:100%;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(180deg,#071026 0%, #081428 60%);color:#e6eef6}
+    .wrap{max-width:480px;margin:48px auto;padding:20px}
+
+    /* Card */
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:16px;padding:18px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    .header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:48px;height:48;border-radius:12px;background:linear-gradient(135deg,var(--accent),#5ee7df);display:grid;place-items:center;font-weight:800;color:#06202a}
+    .title{line-height:1}
+    .title h1{font-size:18px}
+    .title p{font-size:12px;color:var(--muted)}
+
+    /* Display */
+    .display{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:14px;border-radius:12px;display:flex;flex-direction:column;gap:6px;border:1px solid rgba(255,255,255,0.03)}
+    .memory{font-size:12px;color:var(--muted)}
+    .expr{font-size:14px;color:var(--muted);min-height:18px;word-break:break-all}
+    .result{font-size:32px;font-weight:700;letter-spacing:0.4px}
+
+    /* Buttons grid */
+    .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+    button.key{padding:16px;border-radius:12px;border:0;background:var(--glass);color:inherit;font-size:18px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(2,6,23,0.5);transition:transform 120ms ease, box-shadow 120ms}
+    button.key:active{transform:translateY(2px)}
+    .op{background:linear-gradient(180deg,var(--accent),#6f8bff);color:#04112a}
+    .equals{grid-column:span 2;background:linear-gradient(90deg,var(--accent-2),#ff9b9b);color:#111}
+    .wide{grid-column:span 2}
+    .secondary{background:rgba(255,255,255,0.03);color:var(--muted);font-weight:600}
+
+    /* Small controls */
+    .controls{display:flex;gap:8px;align-items:center}
+    .toggle{padding:6px 10px;border-radius:999px;background:var(--glass);cursor:pointer}
+
+    /* History */
+    .history{margin-top:12px;margin-left:6px;color:var(--muted);font-size:13px;max-height:120px;overflow:auto;padding-right:6px}
+    .history-item{padding:6px;border-radius:8px;margin-bottom:6px;background:linear-gradient(180deg,transparent,rgba(255,255,255,0.01));display:flex;justify-content:space-between;align-items:center}
+
+    /* Responsive */
+    @media(max-width:420px){.wrap{padding:12px;margin:22px auto} .result{font-size:26px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">C</div>
+          <div class="title">
+            <h1>Calcura</h1>
+            <p>Attractive calculator • responsive • keyboard friendly</p>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="memory" id="memStatus">M: 0</div>
+          <div class="toggle" id="themeToggle" title="Toggle theme">🌙</div>
+        </div>
+      </div>
+
+      <div class="display" id="display">
+        <div class="memory" id="memoryIndicator"></div>
+        <div class="expr" id="expression">0</div>
+        <div class="result" id="result">0</div>
+      </div>
+
+      <div class="pad" id="pad">
+        <button class="key secondary" data-key="MC">MC</button>
+        <button class="key secondary" data-key="MR">MR</button>
+        <button class="key secondary" data-key="M+">M+</button>
+        <button class="key secondary" data-key="M-">M-</button>
+
+        <button class="key secondary" data-key="%">%</button>
+        <button class="key secondary" data-key="CE">CE</button>
+        <button class="key secondary" data-key="C">C</button>
+        <button class="key op" data-key="/">÷</button>
+
+        <button class="key" data-key="7">7</button>
+        <button class="key" data-key="8">8</button>
+        <button class="key" data-key="9">9</button>
+        <button class="key op" data-key="*">×</button>
+
+        <button class="key" data-key="4">4</button>
+        <button class="key" data-key="5">5</button>
+        <button class="key" data-key="6">6</button>
+        <button class="key op" data-key="-">−</button>
+
+        <button class="key" data-key="1">1</button>
+        <button class="key" data-key="2">2</button>
+        <button class="key" data-key="3">3</button>
+        <button class="key op" data-key="+">+</button>
+
+        <button class="key wide" data-key="0">0</button>
+        <button class="key" data-key=".">.</button>
+        <button class="key equals" data-key="=">=</button>
+      </div>
+
+      <div class="history" id="history"></div>
+    </div>
+  </div>
+
+  <script>
+    // Simple attractive calculator with keyboard support, memory, history, theme
+    const expressionEl = document.getElementById('expression');
+    const resultEl = document.getElementById('result');
+    const historyEl = document.getElementById('history');
+    const memStatus = document.getElementById('memStatus');
+    const memoryIndicator = document.getElementById('memoryIndicator');
+
+    let expr = '';
+    let mem = 0;
+    let history = [];
+
+    const sanitize = s => s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+
+    function updateDisplay(){
+      expressionEl.textContent = expr || '0';
+      try{
+        const sanitized = sanitize(expr||'0');
+        // Prevent eval injection by allowing only numbers and operators
+        if(/^[0-9.()+\-*/%\s]*$/.test(sanitized)){
+          const val = Function('return ('+sanitized+')')();
+          resultEl.textContent = (val===undefined || Number.isNaN(val))? '0' : +(+val).toPrecision(12);
+        } else {
+          resultEl.textContent = 'Err';
+        }
+      }catch(e){ resultEl.textContent = 'Err' }
+    }
+
+    function pushHistory(item){ history.unshift(item); if(history.length>8) history.pop(); renderHistory(); }
+    function renderHistory(){ historyEl.innerHTML=''; history.forEach(h=>{ const el=document.createElement('div'); el.className='history-item'; el.innerHTML=`<div>${h.expr}</div><div style="font-weight:700">${h.res}</div>`; el.addEventListener('click', ()=>{ expr=h.res; updateDisplay(); }); historyEl.appendChild(el); }); }
+
+    function pressKey(key){
+      if(key==='C'){ expr = ''; updateDisplay(); return; }
+      if(key==='CE'){ expr = expr.slice(0,-1); updateDisplay(); return; }
+      if(key==='='){
+        try{
+          const sanitized = sanitize(expr||'0');
+          if(!/^[0-9.()+\-*/%\s]*$/.test(sanitized)) throw 'Invalid';
+          const val = Function('return ('+sanitized+')')();
+          const res = +(+val).toPrecision(12);
+          pushHistory({expr:expr||'0',res});
+          expr = String(res);
+          updateDisplay();
+        }catch(e){ resultEl.textContent='Err' }
+        return;
+      }
+
+      // Memory operations
+      if(key==='MC'){ mem = 0; memStatus.textContent = 'M: 0'; memoryIndicator.textContent=''; return; }
+      if(key==='MR'){ expr += String(mem); updateDisplay(); return; }
+      if(key==='M+'){ try{ const cur = Number(resultEl.textContent); if(!isNaN(cur)) mem += cur; memStatus.textContent = 'M: '+mem; memoryIndicator.textContent = 'Memory saved'; setTimeout(()=>memoryIndicator.textContent='','1200'); }catch(e){} return; }
+      if(key==='M-'){ try{ const cur = Number(resultEl.textContent); if(!isNaN(cur)) mem -= cur; memStatus.textContent = 'M: '+mem; memoryIndicator.textContent = 'Memory saved'; setTimeout(()=>memoryIndicator.textContent='','1200'); }catch(e){} return; }
+
+      // Percent handled as operator; convert when evaluating
+      if(key==='%'){ expr += '%'; updateDisplay(); return; }
+
+      // digits, dots, operators
+      if(/^[0-9.]$/.test(key)){ expr += key; updateDisplay(); return; }
+      if(/^[-+*/()]$/.test(key)){ expr += key; updateDisplay(); return; }
+
+      // divide/multiply from UI -> use / and *
+      if(key==='/'|| key==='*' || key==='-'|| key==='+'){ expr += key; updateDisplay(); return; }
+    }
+
+    // Attach button listeners
+    document.getElementById('pad').addEventListener('click', e=>{
+      const btn = e.target.closest('button'); if(!btn) return; const k = btn.dataset.key; pressKey(k);
+    });
+
+    // Keyboard support
+    window.addEventListener('keydown', e=>{
+      const key = e.key;
+      if(key === 'Enter') { e.preventDefault(); pressKey('='); }
+      else if(key === 'Backspace') pressKey('CE');
+      else if(key === 'Escape') pressKey('C');
+      else if(key === '%') pressKey('%');
+      else if(['+','-','*','/','(',')','.'].includes(key)) pressKey(key);
+      else if(/^[0-9]$/.test(key)) pressKey(key);
+    });
+
+    // Theme toggle
+    const themeToggle = document.getElementById('themeToggle');
+    let dark = true;
+    themeToggle.addEventListener('click', ()=>{
+      dark = !dark; if(dark){ document.documentElement.style.setProperty('--bg','#0f1724'); document.body.style.background='linear-gradient(180deg,#071026 0%, #081428 60%)'; themeToggle.textContent='🌙'; }
+      else{ document.documentElement.style.setProperty('--bg','#f3f6ff'); document.body.style.background='linear-gradient(180deg,#fbfbff 0%, #eaf3ff 60%)'; themeToggle.textContent='☀️'; }
+    });
+
+    // Initial render
+    updateDisplay(); renderHistory();
+
+    // Small helper: evaluate % by replacing 'n%" -> (n/100)
+    // We handle % when '=' pressed by pre-processing expr
+    // Modify pressKey equal handler to expand this: (already using Function to evaluate; below is an override)
+    const originalPress = pressKey;
+    pressKey = function(key){
+      if(key==='='){
+        try{
+          let s = expr || '0';
+          // Convert occurrences like 50% to (50/100)
+          s = s.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+          const sanitized = s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+          if(!/^[0-9.()+\-*/%\s]*$/.test(sanitized)) throw 'Invalid';
+          const val = Function('return ('+sanitized+')')();
+          const res = +(+val).toPrecision(12);
+          pushHistory({expr:expr||'0',res});
+          expr = String(res);
+          updateDisplay();
+        }catch(e){ resultEl.textContent='Err' }
+        return;
+      }
+      originalPress(key);
+    }
+
+  </script>
+</body>
+</html>
